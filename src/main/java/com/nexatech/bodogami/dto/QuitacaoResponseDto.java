@@ -7,12 +7,12 @@ public class QuitacaoResponseDto {
 
     private Integer idPagamento;
     private Integer idCliente;
-    private String modalidade;
+    private String numeroComprovante;
     private String formaPagamento;
     private BigDecimal valorPago;
     private LocalDateTime dataPagamento;
     private Integer multasQuitadas;
-    private Integer multasParcialmentePagas;
+    private Integer pendenciasRestantes;
     private BigDecimal valorEmAbertoRestante;
     private String situacaoFinanceira;
 
@@ -32,12 +32,12 @@ public class QuitacaoResponseDto {
         this.idCliente = idCliente;
     }
 
-    public String getModalidade() {
-        return modalidade;
+    public String getNumeroComprovante() {
+        return numeroComprovante;
     }
 
-    public void setModalidade(String modalidade) {
-        this.modalidade = modalidade;
+    public void setNumeroComprovante(String numeroComprovante) {
+        this.numeroComprovante = numeroComprovante;
     }
 
     public String getFormaPagamento() {
@@ -72,12 +72,12 @@ public class QuitacaoResponseDto {
         this.multasQuitadas = multasQuitadas;
     }
 
-    public Integer getMultasParcialmentePagas() {
-        return multasParcialmentePagas;
+    public Integer getPendenciasRestantes() {
+        return pendenciasRestantes;
     }
 
-    public void setMultasParcialmentePagas(Integer multasParcialmentePagas) {
-        this.multasParcialmentePagas = multasParcialmentePagas;
+    public void setPendenciasRestantes(Integer pendenciasRestantes) {
+        this.pendenciasRestantes = pendenciasRestantes;
     }
 
     public BigDecimal getValorEmAbertoRestante() {

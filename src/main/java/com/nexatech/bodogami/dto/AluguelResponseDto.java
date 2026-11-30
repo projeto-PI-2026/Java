@@ -1,19 +1,22 @@
 package com.nexatech.bodogami.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public class AluguelResponseDto {
 
     private Integer id;
     private String codigoRetirada;
-    private LocalDateTime dataAgendamento;
+    private String formaRetirada;
+    private String status;
+    private LocalDateTime retiradaAgendada;
+    private LocalDateTime devolucaoAgendada;
     private LocalDateTime dataRetirada;
-    private LocalDateTime dataPrevistaDevolucao;
+    private LocalDate dataPrevistaDevolucao;
     private LocalDateTime dataDevolucao;
     private Integer quantidadeJogos;
     private BigDecimal valorTotal;
-    private String status;
 
     public Integer getId() {
         return id;
@@ -31,12 +34,36 @@ public class AluguelResponseDto {
         this.codigoRetirada = codigoRetirada;
     }
 
-    public LocalDateTime getDataAgendamento() {
-        return dataAgendamento;
+    public String getFormaRetirada() {
+        return formaRetirada;
     }
 
-    public void setDataAgendamento(LocalDateTime dataAgendamento) {
-        this.dataAgendamento = dataAgendamento;
+    public void setFormaRetirada(String formaRetirada) {
+        this.formaRetirada = formaRetirada;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getRetiradaAgendada() {
+        return retiradaAgendada;
+    }
+
+    public void setRetiradaAgendada(LocalDateTime retiradaAgendada) {
+        this.retiradaAgendada = retiradaAgendada;
+    }
+
+    public LocalDateTime getDevolucaoAgendada() {
+        return devolucaoAgendada;
+    }
+
+    public void setDevolucaoAgendada(LocalDateTime devolucaoAgendada) {
+        this.devolucaoAgendada = devolucaoAgendada;
     }
 
     public LocalDateTime getDataRetirada() {
@@ -47,11 +74,11 @@ public class AluguelResponseDto {
         this.dataRetirada = dataRetirada;
     }
 
-    public LocalDateTime getDataPrevistaDevolucao() {
+    public LocalDate getDataPrevistaDevolucao() {
         return dataPrevistaDevolucao;
     }
 
-    public void setDataPrevistaDevolucao(LocalDateTime dataPrevistaDevolucao) {
+    public void setDataPrevistaDevolucao(LocalDate dataPrevistaDevolucao) {
         this.dataPrevistaDevolucao = dataPrevistaDevolucao;
     }
 
@@ -77,13 +104,5 @@ public class AluguelResponseDto {
 
     public void setValorTotal(BigDecimal valorTotal) {
         this.valorTotal = valorTotal;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
     }
 }

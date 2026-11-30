@@ -8,14 +8,15 @@ import com.nexatech.bodogami.dto.QuitacaoRequestDto;
 import com.nexatech.bodogami.dto.QuitacaoResponseDto;
 import com.nexatech.bodogami.exception.NegocioException;
 import com.nexatech.bodogami.mapper.ClienteFinanceiroMapper;
-import com.nexatech.bodogami.entity.Aluguel;
-import com.nexatech.bodogami.entity.Multa;
+import com.nexatech.bodogami.model.Aluguel;
+import com.nexatech.bodogami.model.Multa;
 import com.nexatech.bodogami.repository.ClienteFinanceiroRepository;
-import com.nexatech.bodogami.strategy.QuitacaoStrategy;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
@@ -27,30 +28,27 @@ public class ClienteFinanceiroService {
     public static final String SITUACAO_INADIMPLENTE = "INADIMPLENTE";
     public static final String SITUACAO_EM_DIA = "EM_DIA";
     public static final String STATUS_MULTA_PENDENTE = "PENDENTE";
-    public static final String STATUS_MULTA_PAGA = "PAGA";
-    public static final String TIPO_PAGAMENTO_MULTA = "QUITACAO_MULTA";
+    public static final String TIPO_PAGAMENTO_MULTA = "MULTA";
 
     private final ClienteFinanceiroRepository repository;
-    private final List<QuitacaoStrategy> estrategiasQuitacao;
 
-    public ClienteFinanceiroService(ClienteFinanceiroRepository repository,
-                                    List<QuitacaoStrategy> estrategiasQuitacao) {
+    public ClienteFinanceiroService(ClienteFinanceiroRepository repository) {
         this.repository = repository;
-        this.estrategiasQuitacao = estrategiasQuitacao;
     }
 
     public PendenciasResponseDto consultarPendencias(Integer idCliente) {
         String nome = validarCliente(idCliente);
 
+        LocalDate hoje = LocalDate.now();
         List<Multa> multas = repository.listarMultasPendentes(idCliente);
 
         PendenciasResponseDto resposta = new PendenciasResponseDto();
         resposta.setIdCliente(idCliente);
         resposta.setNomeCliente(nome);
-        resposta.setSituacaoFinanceira(definirSituacao(multas));
+        resposta.setSituacaoFinanceira(definirSituacao(multas, hoje));
         resposta.setQuantidadePendencias(multas.size());
-        resposta.setValorTotalEmAberto(somarSaldo(multas));
-        resposta.setPendencias(ClienteFinanceiroMapper.toPendenciaDto(multas));
+        resposta.setValorTotalEmAberto(somarValor(multas));
+        resposta.setPendencias(ClienteFinanceiroMapper.toPendenciaDto(multas, hoje));
         return resposta;
     }
 
@@ -73,7 +71,7 @@ public class ClienteFinanceiroService {
     }
 
     public List<InadimplenteResponseDto> listarInadimplentes() {
-        List<InadimplenteResponseDto> inadimplentes = repository.listarInadimplentes();
+        List<InadimplenteResponseDto> inadimplentes = repository.listarInadimplentes(LocalDate.now());
         for (InadimplenteResponseDto inadimplente : inadimplentes) {
             inadimplente.setSituacaoFinanceira(SITUACAO_INADIMPLENTE);
         }
@@ -85,10 +83,11 @@ public class ClienteFinanceiroService {
         return repository.listarHistorico(idCliente);
     }
 
-    // Também serve ao módulo de aluguéis para bloquear novos aluguéis (RN-04).
+    
     public boolean clienteInadimplente(Integer idCliente) {
         validarCliente(idCliente);
-        return !repository.listarMultasPendentes(idCliente).isEmpty();
+        List<Multa> multas = repository.listarMultasPendentes(idCliente);
+        return SITUACAO_INADIMPLENTE.equals(definirSituacao(multas, LocalDate.now()));
     }
 
     @Transactional
@@ -99,46 +98,31 @@ public class ClienteFinanceiroService {
             throw new NegocioException(400, "Usuário responsável inexistente ou inativo");
         }
 
-        QuitacaoStrategy estrategia = escolherEstrategia(dto.getModalidade());
         validarIdsSemDuplicidade(dto.getIdsMultas());
 
         List<Multa> multas = repository.buscarMultasPorIds(dto.getIdsMultas());
         validarMultas(idCliente, dto.getIdsMultas(), multas);
 
-        BigDecimal valorRecebido = dto.getValor();
-        if (valorRecebido.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new NegocioException(400, "O valor recebido deve ser maior que zero");
+        BigDecimal totalDevido = somarValor(multas);
+        if (dto.getValor().compareTo(totalDevido) != 0) {
+            throw new NegocioException(400,
+                    "O valor recebido deve ser igual ao total das multas selecionadas: " + totalDevido);
         }
 
-        BigDecimal totalDevido = somarSaldo(multas);
-        List<BigDecimal> aplicacoes = estrategia.distribuir(multas, totalDevido, valorRecebido);
-
         LocalDateTime agora = LocalDateTime.now();
-        Integer idPagamento = repository.inserirPagamento(idCliente, dto.getIdUsuario(), TIPO_PAGAMENTO_MULTA,
-                valorRecebido, dto.getFormaPagamento(), dto.getNumeroComprovante(), agora);
+        Integer idPagamento;
+        try {
+            idPagamento = repository.inserirPagamento(idCliente, dto.getIdUsuario(), dto.getNumeroComprovante(),
+                    TIPO_PAGAMENTO_MULTA, dto.getValor(), dto.getFormaPagamento(), agora);
+        } catch (DuplicateKeyException e) {
+            throw new NegocioException(409, "O número de comprovante informado já foi utilizado");
+        }
 
-        int quitadas = 0;
-        int parciais = 0;
-        for (int i = 0; i < multas.size(); i++) {
-            Multa multa = multas.get(i);
-            BigDecimal aplicado = aplicacoes.get(i);
-
-            if (aplicado.compareTo(BigDecimal.ZERO) > 0) {
-                BigDecimal novoValorPago = multa.getValorPago().add(aplicado);
-                String novoStatus = STATUS_MULTA_PENDENTE;
-                if (novoValorPago.compareTo(multa.getValor()) >= 0) {
-                    novoStatus = STATUS_MULTA_PAGA;
-                    quitadas++;
-                } else {
-                    parciais++;
-                }
-
-                int linhas = repository.atualizarMulta(multa.getId(), multa.getValorPago(), novoValorPago, novoStatus);
-                if (linhas != 1) {
-                    throw new NegocioException(409,
-                            "A multa " + multa.getId() + " foi alterada por outra operação. Tente novamente.");
-                }
-                repository.inserirPagamentoMulta(idPagamento, multa.getId(), aplicado);
+        for (Multa multa : multas) {
+            int linhas = repository.quitarMulta(multa.getId(), idPagamento);
+            if (linhas != 1) {
+                throw new NegocioException(409,
+                        "A multa " + multa.getId() + " foi quitada por outra operação. Tente novamente.");
             }
         }
 
@@ -147,14 +131,14 @@ public class ClienteFinanceiroService {
         QuitacaoResponseDto resposta = new QuitacaoResponseDto();
         resposta.setIdPagamento(idPagamento);
         resposta.setIdCliente(idCliente);
-        resposta.setModalidade(estrategia.getModalidade());
+        resposta.setNumeroComprovante(dto.getNumeroComprovante());
         resposta.setFormaPagamento(dto.getFormaPagamento());
-        resposta.setValorPago(valorRecebido);
+        resposta.setValorPago(dto.getValor());
         resposta.setDataPagamento(agora);
-        resposta.setMultasQuitadas(quitadas);
-        resposta.setMultasParcialmentePagas(parciais);
-        resposta.setValorEmAbertoRestante(somarSaldo(restantes));
-        resposta.setSituacaoFinanceira(definirSituacao(restantes));
+        resposta.setMultasQuitadas(multas.size());
+        resposta.setPendenciasRestantes(restantes.size());
+        resposta.setValorEmAbertoRestante(somarValor(restantes));
+        resposta.setSituacaoFinanceira(definirSituacao(restantes, LocalDate.now()));
         return resposta;
     }
 
@@ -167,15 +151,6 @@ public class ClienteFinanceiroService {
             throw new NegocioException(404, "Cliente não encontrado");
         }
         return nome;
-    }
-
-    private QuitacaoStrategy escolherEstrategia(String modalidade) {
-        for (QuitacaoStrategy estrategia : estrategiasQuitacao) {
-            if (estrategia.getModalidade().equalsIgnoreCase(modalidade)) {
-                return estrategia;
-            }
-        }
-        throw new NegocioException(400, "Modalidade de quitação inválida: " + modalidade);
     }
 
     private void validarIdsSemDuplicidade(List<Integer> ids) {
@@ -201,18 +176,20 @@ public class ClienteFinanceiroService {
         }
     }
 
-    private BigDecimal somarSaldo(List<Multa> multas) {
+    private BigDecimal somarValor(List<Multa> multas) {
         BigDecimal total = BigDecimal.ZERO;
         for (Multa multa : multas) {
-            total = total.add(multa.getSaldo());
+            total = total.add(multa.getValor());
         }
         return total;
     }
 
-    private String definirSituacao(List<Multa> multasPendentes) {
-        if (multasPendentes.isEmpty()) {
-            return SITUACAO_EM_DIA;
+    private String definirSituacao(List<Multa> multasPendentes, LocalDate hoje) {
+        for (Multa multa : multasPendentes) {
+            if (multa.estaVencida(hoje)) {
+                return SITUACAO_INADIMPLENTE;
+            }
         }
-        return SITUACAO_INADIMPLENTE;
+        return SITUACAO_EM_DIA;
     }
 }

@@ -2,15 +2,16 @@ package com.nexatech.bodogami.mapper;
 
 import com.nexatech.bodogami.dto.AluguelResponseDto;
 import com.nexatech.bodogami.dto.PendenciaResponseDto;
-import com.nexatech.bodogami.entity.Aluguel;
-import com.nexatech.bodogami.entity.Multa;
+import com.nexatech.bodogami.model.Aluguel;
+import com.nexatech.bodogami.model.Multa;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ClienteFinanceiroMapper {
 
-    public static PendenciaResponseDto toPendenciaDto(Multa multa) {
+    public static PendenciaResponseDto toPendenciaDto(Multa multa, LocalDate hoje) {
         if (multa == null) {
             return null;
         }
@@ -18,21 +19,21 @@ public class ClienteFinanceiroMapper {
         PendenciaResponseDto dto = new PendenciaResponseDto();
         dto.setIdMulta(multa.getId());
         dto.setTipo(multa.getTipo());
-        dto.setValorOriginal(multa.getValor());
-        dto.setValorPago(multa.getValorPago());
-        dto.setValorEmAberto(multa.getSaldo());
+        dto.setDescricao(multa.getDescricao());
+        dto.setValor(multa.getValor());
         dto.setDataVencimento(multa.getDataVencimento());
         dto.setStatus(multa.getStatus());
+        dto.setVencida(multa.estaVencida(hoje));
         dto.setIdAluguel(multa.getIdAluguel());
         dto.setCodigoRetirada(multa.getCodigoRetirada());
 
         return dto;
     }
 
-    public static List<PendenciaResponseDto> toPendenciaDto(List<Multa> multas) {
+    public static List<PendenciaResponseDto> toPendenciaDto(List<Multa> multas, LocalDate hoje) {
         List<PendenciaResponseDto> dtos = new ArrayList<>();
         for (Multa multa : multas) {
-            dtos.add(toPendenciaDto(multa));
+            dtos.add(toPendenciaDto(multa, hoje));
         }
         return dtos;
     }
@@ -45,13 +46,15 @@ public class ClienteFinanceiroMapper {
         AluguelResponseDto dto = new AluguelResponseDto();
         dto.setId(aluguel.getId());
         dto.setCodigoRetirada(aluguel.getCodigoRetirada());
-        dto.setDataAgendamento(aluguel.getDataAgendamento());
+        dto.setFormaRetirada(aluguel.getFormaRetirada());
+        dto.setStatus(aluguel.getStatus());
+        dto.setRetiradaAgendada(aluguel.getRetiradaAgendada());
+        dto.setDevolucaoAgendada(aluguel.getDevolucaoAgendada());
         dto.setDataRetirada(aluguel.getDataRetirada());
         dto.setDataPrevistaDevolucao(aluguel.getDataPrevistaDevolucao());
         dto.setDataDevolucao(aluguel.getDataDevolucao());
         dto.setQuantidadeJogos(aluguel.getQuantidadeJogos());
         dto.setValorTotal(aluguel.getValorTotal());
-        dto.setStatus(aluguel.getStatus());
 
         return dto;
     }

@@ -7,11 +7,11 @@ public class PendenciaResponseDto {
 
     private Integer idMulta;
     private String tipo;
-    private BigDecimal valorOriginal;
-    private BigDecimal valorPago;
-    private BigDecimal valorEmAberto;
+    private String descricao;
+    private BigDecimal valor;
     private LocalDate dataVencimento;
     private String status;
+    private Boolean vencida;
     private Integer idAluguel;
     private String codigoRetirada;
 
@@ -31,28 +31,20 @@ public class PendenciaResponseDto {
         this.tipo = tipo;
     }
 
-    public BigDecimal getValorOriginal() {
-        return valorOriginal;
+    public String getDescricao() {
+        return descricao;
     }
 
-    public void setValorOriginal(BigDecimal valorOriginal) {
-        this.valorOriginal = valorOriginal;
+    public void setDescricao(String descricao) {
+        this.descricao = descricao;
     }
 
-    public BigDecimal getValorPago() {
-        return valorPago;
+    public BigDecimal getValor() {
+        return valor;
     }
 
-    public void setValorPago(BigDecimal valorPago) {
-        this.valorPago = valorPago;
-    }
-
-    public BigDecimal getValorEmAberto() {
-        return valorEmAberto;
-    }
-
-    public void setValorEmAberto(BigDecimal valorEmAberto) {
-        this.valorEmAberto = valorEmAberto;
+    public void setValor(BigDecimal valor) {
+        this.valor = valor;
     }
 
     public LocalDate getDataVencimento() {
@@ -69,6 +61,14 @@ public class PendenciaResponseDto {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public Boolean getVencida() {
+        return vencida;
+    }
+
+    public void setVencida(Boolean vencida) {
+        this.vencida = vencida;
     }
 
     public Integer getIdAluguel() {

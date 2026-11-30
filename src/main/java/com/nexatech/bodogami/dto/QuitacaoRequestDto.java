@@ -23,13 +23,11 @@ public class QuitacaoRequestDto {
     private BigDecimal valor;
 
     @NotBlank
-    @Pattern(regexp = "DINHEIRO|PIX|CARTAO_DEBITO|CARTAO_CREDITO")
+    @Pattern(regexp = "PIX|CARTAO|DINHEIRO")
     private String formaPagamento;
 
     @NotBlank
-    private String modalidade;
-
-    @Size(max = 60)
+    @Size(max = 20)
     private String numeroComprovante;
 
     @NotNull
@@ -57,14 +55,6 @@ public class QuitacaoRequestDto {
 
     public void setFormaPagamento(String formaPagamento) {
         this.formaPagamento = formaPagamento;
-    }
-
-    public String getModalidade() {
-        return modalidade;
-    }
-
-    public void setModalidade(String modalidade) {
-        this.modalidade = modalidade;
     }
 
     public String getNumeroComprovante() {

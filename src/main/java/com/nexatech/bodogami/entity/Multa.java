@@ -1,4 +1,4 @@
-package com.nexatech.bodogami.entity;
+package com.nexatech.bodogami.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -10,13 +10,14 @@ public class Multa {
     private Integer idAluguel;
     private String codigoRetirada;
     private String tipo;
+    private String descricao;
     private BigDecimal valor;
-    private BigDecimal valorPago;
     private LocalDate dataVencimento;
     private String status;
 
-    public BigDecimal getSaldo() {
-        return valor.subtract(valorPago);
+
+    public boolean estaVencida(LocalDate hoje) {
+        return dataVencimento.isBefore(hoje);
     }
 
     public Integer getId() {
@@ -59,20 +60,20 @@ public class Multa {
         this.tipo = tipo;
     }
 
+    public String getDescricao() {
+        return descricao;
+    }
+
+    public void setDescricao(String descricao) {
+        this.descricao = descricao;
+    }
+
     public BigDecimal getValor() {
         return valor;
     }
 
     public void setValor(BigDecimal valor) {
         this.valor = valor;
-    }
-
-    public BigDecimal getValorPago() {
-        return valorPago;
-    }
-
-    public void setValorPago(BigDecimal valorPago) {
-        this.valorPago = valorPago;
     }
 
     public LocalDate getDataVencimento() {
