@@ -92,6 +92,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/jogos/**").hasRole("USUARIO")
                         .requestMatchers(HttpMethod.DELETE, "/jogos/**").hasRole("USUARIO")
 
+                        // pedidos: cliente cria/consulta os seus; funcionário consulta por código
+                        .requestMatchers(HttpMethod.GET, "/pedidos/codigo/**").hasRole("USUARIO")
+                        .requestMatchers(HttpMethod.POST, "/pedidos").hasAnyRole("CLIENTE", "USUARIO")
+                        .requestMatchers("/pedidos/**").hasAnyRole("CLIENTE", "USUARIO")
+
                         // rotas exclusivas de cada tipo de conta
                         .requestMatchers("/clientes/**").hasRole("CLIENTE")
                         .requestMatchers("/usuarios/**").hasRole("USUARIO")
