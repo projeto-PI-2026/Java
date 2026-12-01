@@ -94,6 +94,9 @@ public class SecurityConfig {
 
                         // pedidos: cliente cria/consulta os seus; funcionário consulta por código
                         .requestMatchers(HttpMethod.GET, "/pedidos/codigo/**").hasRole("USUARIO")
+                        .requestMatchers(HttpMethod.POST, "/pedidos/*/checklist").hasRole("USUARIO")
+                        .requestMatchers(HttpMethod.GET, "/pedidos/*/checklist").hasRole("USUARIO")
+                        .requestMatchers(HttpMethod.POST, "/pedidos/*/pagamento").hasRole("USUARIO")
                         .requestMatchers(HttpMethod.POST, "/pedidos").hasAnyRole("CLIENTE", "USUARIO")
                         .requestMatchers("/pedidos/**").hasAnyRole("CLIENTE", "USUARIO")
 

@@ -1,21 +1,33 @@
 package com.nexatech.bodogami.service;
 
+import com.nexatech.bodogami.dto.Pedido.ChecklistItemRequestDto;
+import com.nexatech.bodogami.dto.Pedido.ChecklistRequestDto;
 import com.nexatech.bodogami.dto.Pedido.ItemPedidoRequestDto;
+import com.nexatech.bodogami.dto.Pedido.PagamentoRequestDto;
 import com.nexatech.bodogami.dto.Pedido.PedidoRequestDto;
+import com.nexatech.bodogami.entity.Aluguel;
+import com.nexatech.bodogami.entity.ChecklistRetirada;
 import com.nexatech.bodogami.entity.Cliente;
 import com.nexatech.bodogami.entity.ItemPedido;
 import com.nexatech.bodogami.entity.Jogo;
+import com.nexatech.bodogami.entity.Pagamento;
 import com.nexatech.bodogami.entity.Pedido;
+import com.nexatech.bodogami.entity.enums.FormaPagamento;
 import com.nexatech.bodogami.entity.enums.ModalidadeAluguel;
 import com.nexatech.bodogami.entity.enums.ModalidadePedido;
 import com.nexatech.bodogami.entity.enums.StatusAluguel;
+import com.nexatech.bodogami.entity.enums.StatusPagamento;
 import com.nexatech.bodogami.entity.enums.StatusPedido;
+import com.nexatech.bodogami.exception.ChecklistNaoEncontradoException;
 import com.nexatech.bodogami.exception.ClienteNaoEncontradoException;
+import com.nexatech.bodogami.exception.PagamentoInvalidoException;
 import com.nexatech.bodogami.exception.PedidoInvalidoException;
 import com.nexatech.bodogami.exception.PedidoNaoEncontradoException;
 import com.nexatech.bodogami.mapper.PedidoMapper;
 import com.nexatech.bodogami.repository.AluguelRepository;
+import com.nexatech.bodogami.repository.ChecklistRetiradaRepository;
 import com.nexatech.bodogami.repository.ClienteRepository;
+import com.nexatech.bodogami.repository.PagamentoRepository;
 import com.nexatech.bodogami.repository.PedidoRepository;
 import com.nexatech.bodogami.service.strategy.JogoServiceStrategy;
 import com.nexatech.bodogami.service.strategy.aluguel.ContextoCalculoAluguel;
@@ -27,11 +39,16 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class PedidoService {
@@ -39,21 +56,30 @@ public class PedidoService {
     private final PedidoRepository pedidoRepository;
     private final ClienteRepository clienteRepository;
     private final AluguelRepository aluguelRepository;
+    private final ChecklistRetiradaRepository checklistRepository;
+    private final PagamentoRepository pagamentoRepository;
     private final JogoServiceStrategy jogoService;
     private final ContextoCalculoAluguel contextoCalculoAluguel;
+    private final AluguelService aluguelService;
 
     public PedidoService(
             PedidoRepository pedidoRepository,
             ClienteRepository clienteRepository,
             AluguelRepository aluguelRepository,
+            ChecklistRetiradaRepository checklistRepository,
+            PagamentoRepository pagamentoRepository,
             JogoServiceStrategy jogoService,
-            ContextoCalculoAluguel contextoCalculoAluguel
+            ContextoCalculoAluguel contextoCalculoAluguel,
+            AluguelService aluguelService
     ) {
         this.pedidoRepository = pedidoRepository;
         this.clienteRepository = clienteRepository;
         this.aluguelRepository = aluguelRepository;
+        this.checklistRepository = checklistRepository;
+        this.pagamentoRepository = pagamentoRepository;
         this.jogoService = jogoService;
         this.contextoCalculoAluguel = contextoCalculoAluguel;
+        this.aluguelService = aluguelService;
     }
 
     @Transactional
@@ -131,8 +157,102 @@ public class PedidoService {
                 .orElseThrow(() -> new PedidoNaoEncontradoException("Pedido não encontrado"));
     }
 
-    private void validarDatas(PedidoRequestDto dto) {
-        if (dto.getDataRetirada() == null || dto.getDataDevolucao() == null) {
+    @Transactional
+    public List<ChecklistRetirada> salvarChecklist(Integer pedidoId, ChecklistRequestDto dto) {
+        Pedido pedido = buscarPorId(pedidoId);
+        validarPedidoEditavel(pedido);
+
+        Map<Integer, ItemPedido> itensPorId = pedido.getItens().stream()
+                .collect(Collectors.toMap(ItemPedido::getId, Function.identity()));
+
+        List<ChecklistRetirada> existentes = checklistRepository.findByPedidoId(pedidoId);
+        if (!existentes.isEmpty()) {
+            checklistRepository.deleteAll(existentes);
+        }
+
+        List<ChecklistRetirada> checklists = new ArrayList<>();
+        Set<Integer> itensInformados = new HashSet<>();
+
+        for (ChecklistItemRequestDto itemRequest : dto.getItens()) {
+            ItemPedido item = itensPorId.get(itemRequest.getItemPedidoId());
+            if (item == null) {
+                throw new PedidoInvalidoException("Item do checklist não pertence ao pedido");
+            }
+            if (!itensInformados.add(item.getId())) {
+                throw new PedidoInvalidoException("Item repetido no checklist");
+            }
+
+            ChecklistRetirada checklist = new ChecklistRetirada();
+            checklist.setPedido(pedido);
+            checklist.setItemPedido(item);
+            checklist.setConferido(itemRequest.getConferido());
+            checklist.setObservacao(itemRequest.getObservacao());
+            checklists.add(checklist);
+        }
+
+        checklistRepository.saveAll(checklists);
+        aluguelService.iniciarSePronto(pedido);
+
+        return checklistRepository.findByPedidoId(pedidoId);
+    }
+
+    public List<ChecklistRetirada> buscarChecklist(Integer pedidoId) {
+        buscarPorId(pedidoId);
+
+        List<ChecklistRetirada> checklists = checklistRepository.findByPedidoId(pedidoId);
+        if (checklists.isEmpty()) {
+            throw new ChecklistNaoEncontradoException("Checklist não encontrado");
+        }
+
+        return checklists;
+    }
+
+    @Transactional
+    public Pagamento registrarPagamento(Integer pedidoId, PagamentoRequestDto dto) {
+        Pedido pedido = buscarPorId(pedidoId);
+        validarPedidoEditavel(pedido);
+
+        if (dto.getForma() == null) {
+            throw new PedidoInvalidoException("Informe a forma de pagamento");
+        }
+        if (pagamentoRepository.existsByPedidoIdAndStatus(pedidoId, StatusPagamento.PAGO)) {
+            throw new PagamentoInvalidoException("Pedido já possui pagamento confirmado");
+        }
+
+        BigDecimal valor = dto.getValor() == null ? pedido.getValorTotal() : dto.getValor();
+        if (valor.compareTo(pedido.getValorTotal()) != 0) {
+            throw new PedidoInvalidoException("O pagamento deve ser integral");
+        }
+
+        Pagamento pagamento = new Pagamento();
+        pagamento.setPedido(pedido);
+        pagamento.setForma(dto.getForma());
+        pagamento.setStatus(StatusPagamento.PAGO);
+        pagamento.setValor(valor);
+        pagamento.setData(LocalDateTime.now());
+        pagamento = pagamentoRepository.save(pagamento);
+
+        if (pedido.getStatus() != StatusPedido.RETIRADO) {
+            pedido.setStatus(StatusPedido.PAGO);
+            pedidoRepository.save(pedido);
+        }
+
+        Aluguel aluguel = aluguelService.iniciarSePronto(pedido);
+        if (aluguel != null) {
+            pagamento.setAluguel(aluguel);
+            pagamento = pagamentoRepository.save(pagamento);
+        }
+
+        return pagamento;
+    }
+
+    private void validarPedidoEditavel(Pedido pedido) {
+        if (pedido.getStatus() == StatusPedido.CANCELADO || pedido.getStatus() == StatusPedido.DEVOLVIDO) {
+            throw new PedidoInvalidoException("Pedido não pode ser alterado no status atual");
+        }
+    }
+
+    private void validarDatas(PedidoRequestDto dto) {        if (dto.getDataRetirada() == null || dto.getDataDevolucao() == null) {
             throw new PedidoInvalidoException("Informe as datas de retirada e devolução");
         }
         if (dto.getDataRetirada().isBefore(LocalDate.now())) {

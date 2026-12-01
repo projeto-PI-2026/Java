@@ -1,8 +1,16 @@
 package com.nexatech.bodogami.controller;
 
+import com.nexatech.bodogami.dto.Pedido.ChecklistItemResponseDto;
+import com.nexatech.bodogami.dto.Pedido.ChecklistRequestDto;
+import com.nexatech.bodogami.dto.Pedido.PagamentoRequestDto;
+import com.nexatech.bodogami.dto.Pedido.PagamentoResponseDto;
 import com.nexatech.bodogami.dto.Pedido.PedidoRequestDto;
 import com.nexatech.bodogami.dto.Pedido.PedidoResponseDto;
+import com.nexatech.bodogami.entity.ChecklistRetirada;
+import com.nexatech.bodogami.entity.Pagamento;
 import com.nexatech.bodogami.entity.Pedido;
+import com.nexatech.bodogami.mapper.ChecklistMapper;
+import com.nexatech.bodogami.mapper.PagamentoMapper;
 import com.nexatech.bodogami.mapper.PedidoMapper;
 import com.nexatech.bodogami.service.AcessoService;
 import com.nexatech.bodogami.service.PedidoService;
@@ -23,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/pedidos")
@@ -84,5 +93,48 @@ public class PedidoController {
             @Parameter(description = "Código do pedido", example = "PED-AB12CD34")
             @PathVariable String codigo) {
         return ResponseEntity.ok(PedidoMapper.toResponse(pedidoService.buscarPorCodigo(codigo)));
+    }
+
+    @PostMapping("/{id}/checklist")
+    @SecurityRequirement(name = "Bearer")
+    @Operation(summary = "Salvar checklist de retirada", description = "Confere os itens antes da retirada. Requer funcionário")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Checklist salvo"),
+            @ApiResponse(responseCode = "400", description = "Checklist inválido"),
+            @ApiResponse(responseCode = "404", description = "Pedido não encontrado")
+    })
+    public ResponseEntity<List<ChecklistItemResponseDto>> salvarChecklist(
+            @PathVariable Integer id,
+            @Valid @RequestBody ChecklistRequestDto request) {
+        List<ChecklistRetirada> checklists = pedidoService.salvarChecklist(id, request);
+        return ResponseEntity.ok(ChecklistMapper.toResponse(checklists));
+    }
+
+    @GetMapping("/{id}/checklist")
+    @SecurityRequirement(name = "Bearer")
+    @Operation(summary = "Buscar checklist de retirada", description = "Retorna o checklist salvo. Requer funcionário")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Checklist encontrado"),
+            @ApiResponse(responseCode = "404", description = "Pedido ou checklist não encontrado")
+    })
+    public ResponseEntity<List<ChecklistItemResponseDto>> buscarChecklist(
+            @PathVariable Integer id) {
+        return ResponseEntity.ok(ChecklistMapper.toResponse(pedidoService.buscarChecklist(id)));
+    }
+
+    @PostMapping("/{id}/pagamento")
+    @SecurityRequirement(name = "Bearer")
+    @Operation(summary = "Registrar pagamento", description = "Registra o pagamento integral do pedido. Requer funcionário")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Pagamento registrado"),
+            @ApiResponse(responseCode = "400", description = "Pagamento inválido"),
+            @ApiResponse(responseCode = "409", description = "Pedido já pago"),
+            @ApiResponse(responseCode = "404", description = "Pedido não encontrado")
+    })
+    public ResponseEntity<PagamentoResponseDto> registrarPagamento(
+            @PathVariable Integer id,
+            @Valid @RequestBody PagamentoRequestDto request) {
+        Pagamento pagamento = pedidoService.registrarPagamento(id, request);
+        return ResponseEntity.status(201).body(PagamentoMapper.toResponse(pagamento));
     }
 }
