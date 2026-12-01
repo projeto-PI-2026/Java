@@ -1,5 +1,6 @@
 package com.nexatech.bodogami.service.strategy;
 
+import com.nexatech.bodogami.entity.Exemplar;
 import com.nexatech.bodogami.entity.Genero;
 import com.nexatech.bodogami.entity.Jogo;
 import com.nexatech.bodogami.entity.TipoJogo;
@@ -27,7 +28,9 @@ public interface JogoServiceStrategy {
 
     void deletar(Integer id);
 
-    void adicionarExemplar(Integer idJogo);
+    List<Exemplar> listarExemplares(Integer idJogo);
 
-    void removerExemplar(Integer idJogo);
+    Exemplar adicionarExemplar(Integer idJogo, Exemplar exemplar);
+
+    void removerExemplar(Integer idJogo, Integer idExemplar);
 }

@@ -1,10 +1,14 @@
 package com.nexatech.bodogami.controller;
 
+import com.nexatech.bodogami.dto.Jogo.ExemplarRequestDto;
+import com.nexatech.bodogami.dto.Jogo.ExemplarResponseDto;
 import com.nexatech.bodogami.dto.Jogo.GeneroResponseDto;
 import com.nexatech.bodogami.dto.Jogo.JogoRequestDto;
 import com.nexatech.bodogami.dto.Jogo.JogoResponseDto;
 import com.nexatech.bodogami.dto.Jogo.TipoJogoResponseDto;
+import com.nexatech.bodogami.entity.Exemplar;
 import com.nexatech.bodogami.entity.Jogo;
+import com.nexatech.bodogami.mapper.ExemplarMapper;
 import com.nexatech.bodogami.mapper.JogoMapper;
 import com.nexatech.bodogami.service.strategy.JogoServiceStrategy;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.net.URI;
 import java.util.List;
 
 @RestController
@@ -94,25 +99,26 @@ public class JogoController {
 
     @PostMapping
     @SecurityRequirement(name = "Bearer")
-    @Operation(summary = "Cadastrar um jogo", description = "Cria um novo jogo no acervo. Requer login de funcionário (ROLE_USUARIO) ou cliente (ROLE_CLIENTE)")
+    @Operation(summary = "Cadastrar um jogo", description = "Cria um novo jogo no acervo. Requer login de funcionário (ROLE_USUARIO)")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Jogo criado com sucesso"),
             @ApiResponse(responseCode = "400", description = "Dados inválidos (tipo/gênero inexistente ou mínimo maior que máximo)"),
-            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário ou cliente")
+            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário")
     })
     public ResponseEntity<JogoResponseDto> criar(@RequestBody @Valid JogoRequestDto request) {
         Jogo jogo = JogoMapper.toEntity(request);
         Jogo jogoCriado = jogoService.criar(jogo);
-        return ResponseEntity.status(201).body(JogoMapper.toResponse(jogoCriado));
+        return ResponseEntity.created(URI.create("/jogos/" + jogoCriado.getId()))
+                .body(JogoMapper.toResponse(jogoCriado));
     }
 
     @PutMapping("/{id}")
     @SecurityRequirement(name = "Bearer")
-    @Operation(summary = "Atualizar um jogo", description = "Altera os dados de um jogo existente. Requer login de funcionário (ROLE_USUARIO) ou cliente (ROLE_CLIENTE)")
+    @Operation(summary = "Atualizar um jogo", description = "Altera os dados de um jogo existente. Requer login de funcionário (ROLE_USUARIO)")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Jogo atualizado com sucesso"),
             @ApiResponse(responseCode = "400", description = "Dados inválidos"),
-            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário ou cliente"),
+            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário"),
             @ApiResponse(responseCode = "404", description = "Jogo não encontrado")
     })
     public ResponseEntity<JogoResponseDto> atualizar(
@@ -124,42 +130,81 @@ public class JogoController {
         return ResponseEntity.status(200).body(JogoMapper.toResponse(jogoAtualizado));
     }
 
-    @PostMapping("/{id}/adicionar")
+    @GetMapping("/{id}/exemplares")
     @SecurityRequirement(name = "Bearer")
-    @Operation(summary = "Adicionar um exemplar", description = "Adiciona uma unidade física do jogo ao estoque. Requer login de funcionário (ROLE_USUARIO) ou cliente (ROLE_CLIENTE)")
+    @Operation(summary = "Listar exemplares", description = "Lista as unidades físicas do jogo. Requer login de funcionário (ROLE_USUARIO)")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Exemplar adicionado"),
-            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário ou cliente"),
+            @ApiResponse(responseCode = "200", description = "Exemplares listados"),
+            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário"),
             @ApiResponse(responseCode = "404", description = "Jogo não encontrado")
     })
-    public ResponseEntity<Void> adicionarExemplar(
+    public ResponseEntity<List<ExemplarResponseDto>> listarExemplares(
             @Parameter(description = "Identificador do jogo", example = "1")
             @PathVariable Integer id) {
-        jogoService.adicionarExemplar(id);
-        return ResponseEntity.status(200).build();
+        return ResponseEntity.ok(ExemplarMapper.toResponse(jogoService.listarExemplares(id)));
     }
 
-    @DeleteMapping("/{id}/remover")
+    @PostMapping("/{id}/adicionar")
     @SecurityRequirement(name = "Bearer")
-    @Operation(summary = "Remover um exemplar", description = "Remove uma unidade física do jogo do estoque. Requer login de funcionário (ROLE_USUARIO) ou cliente (ROLE_CLIENTE)")
+    @Operation(summary = "Adicionar um exemplar", description = "Adiciona uma unidade física do jogo ao estoque. Requer login de funcionário (ROLE_USUARIO)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Exemplar adicionado"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos"),
+            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário"),
+            @ApiResponse(responseCode = "404", description = "Jogo não encontrado")
+    })
+    public ResponseEntity<ExemplarResponseDto> adicionarExemplar(
+            @Parameter(description = "Identificador do jogo", example = "1")
+            @PathVariable Integer id,
+            @RequestBody @Valid ExemplarRequestDto request) {
+        Exemplar exemplar = ExemplarMapper.toEntity(request);
+        Exemplar exemplarSalvo = jogoService.adicionarExemplar(id, exemplar);
+        return ResponseEntity.status(201).body(ExemplarMapper.toResponse(exemplarSalvo));
+    }
+
+    @DeleteMapping("/{id}/exemplares/{idExemplar}")
+    @SecurityRequirement(name = "Bearer")
+    @Operation(summary = "Remover um exemplar", description = "Remove uma unidade física disponível do estoque. Requer login de funcionário (ROLE_USUARIO)")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Exemplar removido"),
-            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário ou cliente"),
-            @ApiResponse(responseCode = "404", description = "Jogo sem exemplares ou não encontrado")
+            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário"),
+            @ApiResponse(responseCode = "404", description = "Jogo ou exemplar não encontrado"),
+            @ApiResponse(responseCode = "409", description = "Exemplar não está disponível")
     })
     public ResponseEntity<Void> removerExemplar(
             @Parameter(description = "Identificador do jogo", example = "1")
-            @PathVariable Integer id) {
-        jogoService.removerExemplar(id);
+            @PathVariable Integer id,
+            @Parameter(description = "Identificador do exemplar", example = "10")
+            @PathVariable Integer idExemplar) {
+        jogoService.removerExemplar(id, idExemplar);
+        return ResponseEntity.status(204).build();
+    }
+
+    @Deprecated
+    @DeleteMapping("/{id}/remover")
+    @SecurityRequirement(name = "Bearer")
+    @Operation(summary = "Remover um exemplar (alias antigo)", description = "Alias antigo; informe o exemplarId. Requer login de funcionário (ROLE_USUARIO)", deprecated = true)
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Exemplar removido"),
+            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário"),
+            @ApiResponse(responseCode = "404", description = "Jogo ou exemplar não encontrado"),
+            @ApiResponse(responseCode = "409", description = "Exemplar não está disponível")
+    })
+    public ResponseEntity<Void> removerExemplarAlias(
+            @Parameter(description = "Identificador do jogo", example = "1")
+            @PathVariable Integer id,
+            @Parameter(description = "Identificador do exemplar", example = "10")
+            @RequestParam Integer exemplarId) {
+        jogoService.removerExemplar(id, exemplarId);
         return ResponseEntity.status(204).build();
     }
 
     @DeleteMapping("/{id}")
     @SecurityRequirement(name = "Bearer")
-    @Operation(summary = "Deletar um jogo", description = "Remove o jogo e todos os seus exemplares do acervo. Requer login de funcionário (ROLE_USUARIO) ou cliente (ROLE_CLIENTE)")
+    @Operation(summary = "Deletar um jogo", description = "Remove o jogo e todos os seus exemplares do acervo. Requer login de funcionário (ROLE_USUARIO)")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Jogo deletado"),
-            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário ou cliente"),
+            @ApiResponse(responseCode = "403", description = "Não autenticado como funcionário"),
             @ApiResponse(responseCode = "404", description = "Jogo não encontrado")
     })
     public ResponseEntity<Void> deletar(

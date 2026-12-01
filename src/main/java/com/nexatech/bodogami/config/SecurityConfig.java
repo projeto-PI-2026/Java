@@ -83,13 +83,14 @@ public class SecurityConfig {
                                 "/v3/api-docs/**"
                         ).permitAll()
 
-                        // catálogo de jogos (leitura): público
+                        // catálogo de jogos: leitura pública; exemplares são restritos à equipe
+                        .requestMatchers(HttpMethod.GET, "/jogos/*/exemplares").hasRole("USUARIO")
                         .requestMatchers(HttpMethod.GET, "/jogos/**").permitAll()
 
-                        // gestão do acervo (escrita): funcionário ou cliente
-                        .requestMatchers(HttpMethod.POST, "/jogos/**").hasAnyRole("USUARIO", "CLIENTE")
-                        .requestMatchers(HttpMethod.PUT, "/jogos/**").hasAnyRole("USUARIO", "CLIENTE")
-                        .requestMatchers(HttpMethod.DELETE, "/jogos/**").hasAnyRole("USUARIO", "CLIENTE")
+                        // gestão do acervo (escrita): apenas funcionário
+                        .requestMatchers(HttpMethod.POST, "/jogos/**").hasRole("USUARIO")
+                        .requestMatchers(HttpMethod.PUT, "/jogos/**").hasRole("USUARIO")
+                        .requestMatchers(HttpMethod.DELETE, "/jogos/**").hasRole("USUARIO")
 
                         // rotas exclusivas de cada tipo de conta
                         .requestMatchers("/clientes/**").hasRole("CLIENTE")
@@ -112,15 +113,18 @@ public class SecurityConfig {
 
         configuracao.setAllowedOrigins(List.of(
                 "http://127.0.0.1:5500",
-                "http://localhost:5500"
+                "http://localhost:5500",
+                "http://127.0.0.1:5173",
+                "http://localhost:5173"
         ));
 
         configuracao.setAllowedMethods(List.of(
-                "GET", "POST", "PUT", "DELETE", "OPTIONS"
+                "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
         ));
 
         configuracao.setAllowedHeaders(List.of("*"));
         configuracao.setAllowCredentials(true);
+        configuracao.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource origem =
                 new UrlBasedCorsConfigurationSource();

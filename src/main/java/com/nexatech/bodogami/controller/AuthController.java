@@ -1,17 +1,22 @@
 package com.nexatech.bodogami.controller;
 
 import com.nexatech.bodogami.config.GerenciadorTokenJwt;
+import com.nexatech.bodogami.dto.AuthMeResponseDto;
 import com.nexatech.bodogami.dto.LoginRequestDto;
 import com.nexatech.bodogami.dto.LoginResponseDto;
+import com.nexatech.bodogami.service.AuthMeService;
 import com.nexatech.bodogami.service.strategy.AuthServiceStrategy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,10 +29,16 @@ public class AuthController {
 
     private final AuthServiceStrategy authService;
     private final GerenciadorTokenJwt gerenciadorTokenJwt;
+    private final AuthMeService authMeService;
 
-    public AuthController(AuthServiceStrategy authService, GerenciadorTokenJwt gerenciadorTokenJwt) {
+    public AuthController(
+            AuthServiceStrategy authService,
+            GerenciadorTokenJwt gerenciadorTokenJwt,
+            AuthMeService authMeService
+    ) {
         this.authService = authService;
         this.gerenciadorTokenJwt = gerenciadorTokenJwt;
+        this.authMeService = authMeService;
     }
 
     @PostMapping("/clientes/login")
@@ -80,6 +91,26 @@ public class AuthController {
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .build();
+    }
+
+    @GetMapping("/auth/me")
+    @SecurityRequirement(name = "Bearer")
+    @Operation(summary = "Usuário autenticado", description = "Retorna os dados do usuário do token atual")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Usuário autenticado"),
+            @ApiResponse(responseCode = "401", description = "Sessão inválida")
+    })
+    public ResponseEntity<AuthMeResponseDto> me(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(401).build();
+        }
+
+        String tipo = authentication.getAuthorities().stream()
+                .findFirst()
+                .map(autoridade -> autoridade.getAuthority().replace("ROLE_", ""))
+                .orElse(null);
+
+        return ResponseEntity.ok(authMeService.buscar(authentication.getName(), tipo));
     }
 
     private ResponseCookie criarCookie(String token) {

@@ -1,5 +1,7 @@
 package com.nexatech.bodogami.dto.Jogo;
 
+import java.util.List;
+
 public class JogoResponseDto {
 
     private Integer id_jogo;
@@ -16,6 +18,7 @@ public class JogoResponseDto {
     private Integer fk_tipo_jogo;
     private String nomeTipo;
     private String nomeGenero;
+    private List<GeneroResponseDto> generos;
 
     public Integer getId_jogo() {
         return id_jogo;
@@ -127,5 +130,13 @@ public class JogoResponseDto {
 
     public void setNomeGenero(String nomeGenero) {
         this.nomeGenero = nomeGenero;
+    }
+
+    public List<GeneroResponseDto> getGeneros() {
+        return generos;
+    }
+
+    public void setGeneros(List<GeneroResponseDto> generos) {
+        this.generos = generos;
     }
 }
