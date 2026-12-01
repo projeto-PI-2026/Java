@@ -1,6 +1,7 @@
 package com.nexatech.bodogami.service;
 
 import com.nexatech.bodogami.entity.Cliente;
+import com.nexatech.bodogami.entity.Aluguel;
 import com.nexatech.bodogami.entity.Pedido;
 import com.nexatech.bodogami.repository.ClienteRepository;
 import org.springframework.http.HttpStatus;
@@ -65,6 +66,17 @@ public class AcessoService {
         Cliente cliente = clienteAutenticado(authentication);
         if (pedido.getCliente() == null || !cliente.getId().equals(pedido.getCliente().getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso negado ao pedido");
+        }
+    }
+
+    public void validarAcessoAluguel(Aluguel aluguel, Authentication authentication) {
+        if (isUsuario(authentication)) {
+            return;
+        }
+
+        Cliente cliente = clienteAutenticado(authentication);
+        if (aluguel.getCliente() == null || !cliente.getId().equals(aluguel.getCliente().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso negado ao aluguel");
         }
     }
 

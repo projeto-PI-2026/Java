@@ -97,10 +97,17 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/pedidos/*/checklist").hasRole("USUARIO")
                         .requestMatchers(HttpMethod.GET, "/pedidos/*/checklist").hasRole("USUARIO")
                         .requestMatchers(HttpMethod.POST, "/pedidos/*/pagamento").hasRole("USUARIO")
+                        .requestMatchers(HttpMethod.POST, "/pedidos/*/devolucao").hasRole("USUARIO")
                         .requestMatchers(HttpMethod.POST, "/pedidos").hasAnyRole("CLIENTE", "USUARIO")
                         .requestMatchers("/pedidos/**").hasAnyRole("CLIENTE", "USUARIO")
 
+                        // aluguéis: cliente vê os seus; atrasados é operação interna
+                        .requestMatchers(HttpMethod.GET, "/alugueis/atrasados").hasRole("USUARIO")
+                        .requestMatchers("/alugueis/**").hasAnyRole("CLIENTE", "USUARIO")
+
                         // rotas exclusivas de cada tipo de conta
+                        .requestMatchers(HttpMethod.GET, "/clientes/*/inadimplencia")
+                        .hasAnyRole("CLIENTE", "USUARIO")
                         .requestMatchers("/clientes/**").hasRole("CLIENTE")
                         .requestMatchers("/usuarios/**").hasRole("USUARIO")
 

@@ -2,14 +2,19 @@ package com.nexatech.bodogami.controller;
 
 import com.nexatech.bodogami.dto.Pedido.ChecklistItemResponseDto;
 import com.nexatech.bodogami.dto.Pedido.ChecklistRequestDto;
+import com.nexatech.bodogami.dto.Pedido.DevolucaoRequestDto;
+import com.nexatech.bodogami.dto.Pedido.DevolucaoResponseDto;
 import com.nexatech.bodogami.dto.Pedido.PagamentoRequestDto;
 import com.nexatech.bodogami.dto.Pedido.PagamentoResponseDto;
 import com.nexatech.bodogami.dto.Pedido.PedidoRequestDto;
 import com.nexatech.bodogami.dto.Pedido.PedidoResponseDto;
 import com.nexatech.bodogami.entity.ChecklistRetirada;
+import com.nexatech.bodogami.entity.Devolucao;
 import com.nexatech.bodogami.entity.Pagamento;
 import com.nexatech.bodogami.entity.Pedido;
+import com.nexatech.bodogami.mapper.AluguelMapper;
 import com.nexatech.bodogami.mapper.ChecklistMapper;
+import com.nexatech.bodogami.mapper.DevolucaoMapper;
 import com.nexatech.bodogami.mapper.PagamentoMapper;
 import com.nexatech.bodogami.mapper.PedidoMapper;
 import com.nexatech.bodogami.service.AcessoService;
@@ -136,5 +141,23 @@ public class PedidoController {
             @Valid @RequestBody PagamentoRequestDto request) {
         Pagamento pagamento = pedidoService.registrarPagamento(id, request);
         return ResponseEntity.status(201).body(PagamentoMapper.toResponse(pagamento));
+    }
+
+    @PostMapping("/{id}/devolucao")
+    @SecurityRequirement(name = "Bearer")
+    @Operation(summary = "Registrar devolução", description = "Fecha o aluguel e registra avarias. Requer funcionário")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Devolução registrada"),
+            @ApiResponse(responseCode = "409", description = "Pedido sem aluguel ativo ou já devolvido"),
+            @ApiResponse(responseCode = "404", description = "Pedido não encontrado")
+    })
+    public ResponseEntity<DevolucaoResponseDto> registrarDevolucao(
+            @PathVariable Integer id,
+            @Valid @RequestBody DevolucaoRequestDto request) {
+        Devolucao devolucao = pedidoService.registrarDevolucao(id, request);
+        Long diasAtraso = devolucao.getAluguel() == null
+                ? 0L
+                : AluguelMapper.calcularDiasAtraso(devolucao.getAluguel());
+        return ResponseEntity.ok(DevolucaoMapper.toResponse(devolucao, diasAtraso));
     }
 }

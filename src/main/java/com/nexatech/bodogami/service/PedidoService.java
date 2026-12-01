@@ -2,12 +2,14 @@ package com.nexatech.bodogami.service;
 
 import com.nexatech.bodogami.dto.Pedido.ChecklistItemRequestDto;
 import com.nexatech.bodogami.dto.Pedido.ChecklistRequestDto;
+import com.nexatech.bodogami.dto.Pedido.DevolucaoRequestDto;
 import com.nexatech.bodogami.dto.Pedido.ItemPedidoRequestDto;
 import com.nexatech.bodogami.dto.Pedido.PagamentoRequestDto;
 import com.nexatech.bodogami.dto.Pedido.PedidoRequestDto;
 import com.nexatech.bodogami.entity.Aluguel;
 import com.nexatech.bodogami.entity.ChecklistRetirada;
 import com.nexatech.bodogami.entity.Cliente;
+import com.nexatech.bodogami.entity.Devolucao;
 import com.nexatech.bodogami.entity.ItemPedido;
 import com.nexatech.bodogami.entity.Jogo;
 import com.nexatech.bodogami.entity.Pagamento;
@@ -244,6 +246,10 @@ public class PedidoService {
         }
 
         return pagamento;
+    }
+
+    public Devolucao registrarDevolucao(Integer pedidoId, DevolucaoRequestDto dto) {
+        return aluguelService.registrarDevolucao(pedidoId, dto);
     }
 
     private void validarPedidoEditavel(Pedido pedido) {
