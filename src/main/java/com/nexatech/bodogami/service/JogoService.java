@@ -1,22 +1,30 @@
 package com.nexatech.bodogami.service;
 
+import com.nexatech.bodogami.dto.Jogo.DisponibilidadeResponseDto;
+import com.nexatech.bodogami.dto.Jogo.OrcamentoResponseDto;
 import com.nexatech.bodogami.entity.Exemplar;
 import com.nexatech.bodogami.entity.Genero;
 import com.nexatech.bodogami.entity.Jogo;
 import com.nexatech.bodogami.entity.TipoJogo;
+import com.nexatech.bodogami.entity.enums.ModalidadeAluguel;
+import com.nexatech.bodogami.entity.enums.StatusPedido;
 import com.nexatech.bodogami.exception.ExemplarIndisponivelException;
 import com.nexatech.bodogami.exception.ExemplarNaoEncontradoException;
 import com.nexatech.bodogami.exception.JogoInvalidoException;
 import com.nexatech.bodogami.exception.JogoNaoEncontradoException;
 import com.nexatech.bodogami.repository.ExemplarRepository;
 import com.nexatech.bodogami.repository.GeneroRepository;
+import com.nexatech.bodogami.repository.ItemPedidoRepository;
 import com.nexatech.bodogami.repository.JogoRepository;
 import com.nexatech.bodogami.repository.TipoJogoRepository;
 import com.nexatech.bodogami.service.strategy.JogoServiceStrategy;
+import com.nexatech.bodogami.service.strategy.aluguel.ContextoCalculoAluguel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.text.Normalizer;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,21 +33,39 @@ import java.util.Locale;
 @Service
 public class JogoService implements JogoServiceStrategy {
 
+    private static final List<String> STATUS_EXEMPLARES_CONTABILIZADOS =
+            List.of("Disponível", "Alugado");
+
+    private static final List<StatusPedido> STATUS_PEDIDOS_RESERVADOS =
+            List.of(
+                    StatusPedido.AGUARDANDO_PAGAMENTO,
+                    StatusPedido.PAGO,
+                    StatusPedido.SEPARACAO,
+                    StatusPedido.PRONTO_RETIRADA,
+                    StatusPedido.RETIRADO
+            );
+
     private final JogoRepository jogoRepository;
     private final TipoJogoRepository tipoJogoRepository;
     private final GeneroRepository generoRepository;
     private final ExemplarRepository exemplarRepository;
+    private final ItemPedidoRepository itemPedidoRepository;
+    private final ContextoCalculoAluguel contextoCalculoAluguel;
 
     public JogoService(
             JogoRepository jogoRepository,
             TipoJogoRepository tipoJogoRepository,
             GeneroRepository generoRepository,
-            ExemplarRepository exemplarRepository
+            ExemplarRepository exemplarRepository,
+            ItemPedidoRepository itemPedidoRepository,
+            ContextoCalculoAluguel contextoCalculoAluguel
     ) {
         this.jogoRepository = jogoRepository;
         this.tipoJogoRepository = tipoJogoRepository;
         this.generoRepository = generoRepository;
         this.exemplarRepository = exemplarRepository;
+        this.itemPedidoRepository = itemPedidoRepository;
+        this.contextoCalculoAluguel = contextoCalculoAluguel;
     }
 
     public List<Jogo> listar() {
@@ -66,6 +92,73 @@ public class JogoService implements JogoServiceStrategy {
 
         jogo.setQuantidade((int) exemplarRepository.countByJogoId(id));
         return jogo;
+    }
+
+    public DisponibilidadeResponseDto calcularDisponibilidade(
+            Integer idJogo,
+            LocalDate inicio,
+            LocalDate fim
+    ) {
+        if (inicio == null || fim == null || fim.isBefore(inicio)) {
+            throw new JogoInvalidoException("Informe um período válido de disponibilidade");
+        }
+
+        Jogo jogo = buscarPorId(idJogo);
+
+        long quantidadeTotal = exemplarRepository.countByJogoIdAndStatusIn(
+                idJogo,
+                STATUS_EXEMPLARES_CONTABILIZADOS
+        );
+
+        long quantidadeReservada = itemPedidoRepository.somarQuantidadeReservada(
+                idJogo,
+                STATUS_PEDIDOS_RESERVADOS,
+                inicio,
+                fim
+        );
+
+        long quantidadeDisponivel = Math.max(0, quantidadeTotal - quantidadeReservada);
+
+        return new DisponibilidadeResponseDto(
+                jogo.getId(),
+                jogo.getNome(),
+                inicio,
+                fim,
+                quantidadeTotal,
+                quantidadeReservada,
+                quantidadeDisponivel,
+                quantidadeDisponivel > 0
+        );
+    }
+
+    public OrcamentoResponseDto calcularOrcamento(
+            Integer idJogo,
+            int dias,
+            ModalidadeAluguel modalidade
+    ) {
+        if (dias <= 0) {
+            throw new JogoInvalidoException("A quantidade de dias deve ser maior que zero");
+        }
+
+        Jogo jogo = buscarPorId(idJogo);
+        if (jogo.getValorAluguelDiaria() == null) {
+            throw new JogoInvalidoException("O jogo não possui valor de diária");
+        }
+
+        ModalidadeAluguel modalidadeEfetiva = modalidade == null
+                ? ModalidadeAluguel.PADRAO
+                : modalidade;
+
+        BigDecimal valorTotal = contextoCalculoAluguel.calcular(jogo, dias, modalidadeEfetiva);
+
+        return new OrcamentoResponseDto(
+                jogo.getId(),
+                jogo.getNome(),
+                BigDecimal.valueOf(jogo.getValorAluguelDiaria()),
+                dias,
+                modalidadeEfetiva,
+                valorTotal
+        );
     }
 
     public List<TipoJogo> listarTipos() {

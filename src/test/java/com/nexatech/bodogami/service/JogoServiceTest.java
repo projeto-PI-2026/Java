@@ -3,17 +3,23 @@ package com.nexatech.bodogami.service;
 import com.nexatech.bodogami.entity.Exemplar;
 import com.nexatech.bodogami.entity.Jogo;
 import com.nexatech.bodogami.entity.TipoJogo;
+import com.nexatech.bodogami.entity.enums.ModalidadeAluguel;
 import com.nexatech.bodogami.exception.ExemplarIndisponivelException;
 import com.nexatech.bodogami.repository.ExemplarRepository;
 import com.nexatech.bodogami.repository.GeneroRepository;
+import com.nexatech.bodogami.repository.ItemPedidoRepository;
 import com.nexatech.bodogami.repository.JogoRepository;
 import com.nexatech.bodogami.repository.TipoJogoRepository;
+import com.nexatech.bodogami.service.strategy.aluguel.ContextoCalculoAluguel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,6 +43,12 @@ class JogoServiceTest {
 
     @Mock
     private ExemplarRepository exemplarRepository;
+
+    @Mock
+    private ItemPedidoRepository itemPedidoRepository;
+
+    @Mock
+    private ContextoCalculoAluguel contextoCalculoAluguel;
 
     @InjectMocks
     private JogoService jogoService;
@@ -134,5 +146,46 @@ class JogoServiceTest {
         assertEquals("Disponível", resultado.getStatus());
         assertEquals(jogo, resultado.getJogo());
         verify(exemplarRepository).save(request);
+    }
+
+    @Test
+    void calculaDisponibilidadeDescontandoReservas() {
+        Jogo jogo = new Jogo();
+        jogo.setId(1);
+        jogo.setNome("Catan");
+
+        LocalDate inicio = LocalDate.of(2026, 12, 1);
+        LocalDate fim = LocalDate.of(2026, 12, 8);
+
+        when(jogoRepository.findById(1)).thenReturn(Optional.of(jogo));
+        when(exemplarRepository.countByJogoId(1)).thenReturn(0L);
+        when(exemplarRepository.countByJogoIdAndStatusIn(any(), any())).thenReturn(3L);
+        when(itemPedidoRepository.somarQuantidadeReservada(any(), any(), any(), any())).thenReturn(1L);
+
+        var disponibilidade = jogoService.calcularDisponibilidade(1, inicio, fim);
+
+        assertEquals(3L, disponibilidade.getQuantidadeTotal());
+        assertEquals(1L, disponibilidade.getQuantidadeReservada());
+        assertEquals(2L, disponibilidade.getQuantidadeDisponivel());
+        assertEquals(true, disponibilidade.getDisponivel());
+    }
+
+    @Test
+    void calculaOrcamentoComModalidadePadrao() {
+        Jogo jogo = new Jogo();
+        jogo.setId(1);
+        jogo.setNome("Catan");
+        jogo.setValorAluguelDiaria(10.0);
+
+        when(jogoRepository.findById(1)).thenReturn(Optional.of(jogo));
+        when(exemplarRepository.countByJogoId(1)).thenReturn(0L);
+        when(contextoCalculoAluguel.calcular(jogo, 3, ModalidadeAluguel.PADRAO))
+                .thenReturn(new BigDecimal("30.00"));
+
+        var orcamento = jogoService.calcularOrcamento(1, 3, ModalidadeAluguel.PADRAO);
+
+        assertEquals(new BigDecimal("10.0"), orcamento.getValorDiaria());
+        assertEquals(new BigDecimal("30.00"), orcamento.getValorTotal());
+        assertEquals(3, orcamento.getDias());
     }
 }

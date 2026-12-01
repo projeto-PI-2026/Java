@@ -1,13 +1,16 @@
 package com.nexatech.bodogami.controller;
 
+import com.nexatech.bodogami.dto.Jogo.DisponibilidadeResponseDto;
 import com.nexatech.bodogami.dto.Jogo.ExemplarRequestDto;
 import com.nexatech.bodogami.dto.Jogo.ExemplarResponseDto;
 import com.nexatech.bodogami.dto.Jogo.GeneroResponseDto;
 import com.nexatech.bodogami.dto.Jogo.JogoRequestDto;
 import com.nexatech.bodogami.dto.Jogo.JogoResponseDto;
+import com.nexatech.bodogami.dto.Jogo.OrcamentoResponseDto;
 import com.nexatech.bodogami.dto.Jogo.TipoJogoResponseDto;
 import com.nexatech.bodogami.entity.Exemplar;
 import com.nexatech.bodogami.entity.Jogo;
+import com.nexatech.bodogami.entity.enums.ModalidadeAluguel;
 import com.nexatech.bodogami.mapper.ExemplarMapper;
 import com.nexatech.bodogami.mapper.JogoMapper;
 import com.nexatech.bodogami.service.strategy.JogoServiceStrategy;
@@ -18,6 +21,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -77,6 +82,40 @@ public class JogoController {
             @PathVariable Integer id) {
         Jogo jogo = jogoService.buscarPorId(id);
         return ResponseEntity.status(200).body(JogoMapper.toResponse(jogo));
+    }
+
+    @GetMapping("/{id}/disponibilidade")
+    @Operation(summary = "Consultar disponibilidade", description = "Informa quantos exemplares estão livres no período")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Disponibilidade calculada"),
+            @ApiResponse(responseCode = "400", description = "Período inválido"),
+            @ApiResponse(responseCode = "404", description = "Jogo não encontrado")
+    })
+    public ResponseEntity<DisponibilidadeResponseDto> consultarDisponibilidade(
+            @Parameter(description = "Identificador do jogo", example = "1")
+            @PathVariable Integer id,
+            @Parameter(description = "Data inicial", example = "2026-12-01")
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @Parameter(description = "Data final", example = "2026-12-08")
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
+        return ResponseEntity.ok(jogoService.calcularDisponibilidade(id, inicio, fim));
+    }
+
+    @GetMapping("/{id}/orcamento")
+    @Operation(summary = "Calcular orçamento", description = "Calcula o valor do aluguel por quantidade de dias e modalidade")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Orçamento calculado"),
+            @ApiResponse(responseCode = "400", description = "Dias ou modalidade inválidos"),
+            @ApiResponse(responseCode = "404", description = "Jogo não encontrado")
+    })
+    public ResponseEntity<OrcamentoResponseDto> calcularOrcamento(
+            @Parameter(description = "Identificador do jogo", example = "1")
+            @PathVariable Integer id,
+            @Parameter(description = "Quantidade de dias", example = "7")
+            @RequestParam Integer dias,
+            @Parameter(description = "Modalidade de cálculo", example = "PADRAO")
+            @RequestParam(defaultValue = "PADRAO") ModalidadeAluguel modalidade) {
+        return ResponseEntity.ok(jogoService.calcularOrcamento(id, dias, modalidade));
     }
 
     @GetMapping("/tipos")
