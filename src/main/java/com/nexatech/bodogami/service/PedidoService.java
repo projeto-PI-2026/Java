@@ -14,7 +14,6 @@ import com.nexatech.bodogami.entity.ItemPedido;
 import com.nexatech.bodogami.entity.Jogo;
 import com.nexatech.bodogami.entity.Pagamento;
 import com.nexatech.bodogami.entity.Pedido;
-import com.nexatech.bodogami.entity.enums.FormaPagamento;
 import com.nexatech.bodogami.entity.enums.ModalidadeAluguel;
 import com.nexatech.bodogami.entity.enums.ModalidadePedido;
 import com.nexatech.bodogami.entity.enums.StatusAluguel;
