@@ -32,7 +32,21 @@ public class JogoMapper {
         tipoJogo.setId(request.getFk_tipo_jogo());
         jogo.setTipoJogo(tipoJogo);
 
-        if (request.getId_genero() != null) {
+        if (request.getGenerosIds() != null && !request.getGenerosIds().isEmpty()) {
+            for (Integer idGenero : request.getGenerosIds()) {
+                if (idGenero == null) {
+                    continue;
+                }
+                boolean jaAdicionado = jogo.getGeneros().stream()
+                        .anyMatch(genero -> idGenero.equals(genero.getId()));
+                if (jaAdicionado) {
+                    continue;
+                }
+                Genero genero = new Genero();
+                genero.setId(idGenero);
+                jogo.getGeneros().add(genero);
+            }
+        } else if (request.getId_genero() != null) {
             Genero genero = new Genero();
             genero.setId(request.getId_genero());
             jogo.getGeneros().add(genero);
@@ -68,6 +82,9 @@ public class JogoMapper {
             response.setNomeGenero(jogo.getGeneros().stream()
                     .map(Genero::getNome)
                     .collect(Collectors.joining(", ")));
+            response.setGeneros(jogo.getGeneros().stream()
+                    .map(JogoMapper::toGeneroResponse)
+                    .toList());
         }
 
         return response;
