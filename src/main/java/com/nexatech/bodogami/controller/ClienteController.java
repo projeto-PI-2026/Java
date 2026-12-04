@@ -1,8 +1,7 @@
 package com.nexatech.bodogami.controller;
 
 import com.nexatech.bodogami.dto.Aluguel.InadimplenciaResponseDto;
-import com.nexatech.bodogami.dto.Cliente.ClienteRequestDto;
-import com.nexatech.bodogami.dto.Cliente.ClienteResponseDto;
+import com.nexatech.bodogami.dto.Cliente.*;
 import com.nexatech.bodogami.service.AcessoService;
 import com.nexatech.bodogami.service.AluguelService;
 import com.nexatech.bodogami.service.strategy.ClienteServiceStrategy;
@@ -22,6 +21,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/clientes")
@@ -73,4 +74,28 @@ public class ClienteController {
         return ResponseEntity.ok(aluguelService.inadimplencia(id));
     }
 
+    @GetMapping("/inicio")
+    @Operation(
+            summary = "Consultar dados da página inicial",
+            description = "Retorna informações gerais para a tela inicial do cliente"
+    )
+    public ResponseEntity<InicioClienteResponseDto> buscarInicio() {
+
+        return ResponseEntity.ok(clienteService.buscarInicio());
+    }
+
+    @GetMapping("/inicio/jogos-populares")
+    public ResponseEntity<List<JogoPopularClienteResponseDto>> buscarJogosPopulares() {
+        return ResponseEntity.ok(clienteService.buscarJogosPopulares());
+    }
+
+    @GetMapping("/inicio/categorias")
+    public ResponseEntity<CategoriasClienteResponseDto> buscarCategorias() {
+        return ResponseEntity.ok(clienteService.buscarCategorias());
+    }
+
+    @GetMapping("/inicio/recomendacoes")
+    public ResponseEntity<List<JogoPopularClienteResponseDto>> buscarRecomendacoes() {
+        return ResponseEntity.ok(clienteService.buscarRecomendacoes());
+    }
 }

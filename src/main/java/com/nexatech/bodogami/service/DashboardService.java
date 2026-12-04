@@ -7,8 +7,7 @@ import com.nexatech.bodogami.entity.enums.StatusPedido;
 import com.nexatech.bodogami.repository.*;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-
-import java.awt.print.Pageable;
+import org.springframework.data.domain.Pageable;
 import java.time.LocalDate;
 import java.util.List;
 
