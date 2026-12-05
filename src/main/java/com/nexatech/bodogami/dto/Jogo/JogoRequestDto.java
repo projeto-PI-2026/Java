@@ -1,10 +1,13 @@
 package com.nexatech.bodogami.dto.Jogo;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+
+import java.util.List;
 
 public class JogoRequestDto {
 
@@ -41,6 +44,9 @@ public class JogoRequestDto {
     private Integer fk_tipo_jogo;
 
     private Integer id_genero;
+
+    @JsonAlias("generos")
+    private List<Integer> generosIds;
 
     public String getNome() {
         return nome;
@@ -120,5 +126,13 @@ public class JogoRequestDto {
 
     public void setId_genero(Integer id_genero) {
         this.id_genero = id_genero;
+    }
+
+    public List<Integer> getGenerosIds() {
+        return generosIds;
+    }
+
+    public void setGenerosIds(List<Integer> generosIds) {
+        this.generosIds = generosIds;
     }
 }
