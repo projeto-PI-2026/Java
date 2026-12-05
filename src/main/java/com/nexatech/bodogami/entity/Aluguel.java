@@ -1,63 +1,23 @@
-package com.nexatech.bodogami.entity;
-
-import com.nexatech.bodogami.entity.enums.StatusAluguel;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
+package com.nexatech.bodogami.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "aluguel")
 public class Aluguel {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
-
-    @OneToOne(optional = false)
-    @JoinColumn(name = "pedido_id", nullable = false, unique = true)
-    private Pedido pedido;
-
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "cliente_id", nullable = false)
-    private Cliente cliente;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
-    private StatusAluguel status;
-
-    @Column(nullable = false)
-    private LocalDate dataRetirada;
-
-    @Column(nullable = false)
-    private LocalDate dataPrevista;
-
-    private LocalDate dataDevolucao;
-
-    @Column(nullable = false, precision = 10, scale = 2)
+    private String codigoRetirada;
+    private String formaRetirada;
+    private String status;
+    private LocalDateTime dataCriacao;
+    private LocalDateTime retiradaAgendada;
+    private LocalDateTime devolucaoAgendada;
+    private LocalDateTime dataRetirada;
+    private LocalDate dataPrevistaDevolucao;
+    private LocalDateTime dataDevolucao;
+    private Integer quantidadeJogos;
     private BigDecimal valorTotal;
-
-    @OneToMany(mappedBy = "aluguel", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ItemAluguel> itens = new ArrayList<>();
-
-    public void adicionarItem(ItemAluguel item) {
-        item.setAluguel(this);
-        this.itens.add(item);
-    }
 
     public Integer getId() {
         return id;
@@ -67,52 +27,84 @@ public class Aluguel {
         this.id = id;
     }
 
-    public Pedido getPedido() {
-        return pedido;
+    public String getCodigoRetirada() {
+        return codigoRetirada;
     }
 
-    public void setPedido(Pedido pedido) {
-        this.pedido = pedido;
+    public void setCodigoRetirada(String codigoRetirada) {
+        this.codigoRetirada = codigoRetirada;
     }
 
-    public Cliente getCliente() {
-        return cliente;
+    public String getFormaRetirada() {
+        return formaRetirada;
     }
 
-    public void setCliente(Cliente cliente) {
-        this.cliente = cliente;
+    public void setFormaRetirada(String formaRetirada) {
+        this.formaRetirada = formaRetirada;
     }
 
-    public StatusAluguel getStatus() {
+    public String getStatus() {
         return status;
     }
 
-    public void setStatus(StatusAluguel status) {
+    public void setStatus(String status) {
         this.status = status;
     }
 
-    public LocalDate getDataRetirada() {
+    public LocalDateTime getDataCriacao() {
+        return dataCriacao;
+    }
+
+    public void setDataCriacao(LocalDateTime dataCriacao) {
+        this.dataCriacao = dataCriacao;
+    }
+
+    public LocalDateTime getRetiradaAgendada() {
+        return retiradaAgendada;
+    }
+
+    public void setRetiradaAgendada(LocalDateTime retiradaAgendada) {
+        this.retiradaAgendada = retiradaAgendada;
+    }
+
+    public LocalDateTime getDevolucaoAgendada() {
+        return devolucaoAgendada;
+    }
+
+    public void setDevolucaoAgendada(LocalDateTime devolucaoAgendada) {
+        this.devolucaoAgendada = devolucaoAgendada;
+    }
+
+    public LocalDateTime getDataRetirada() {
         return dataRetirada;
     }
 
-    public void setDataRetirada(LocalDate dataRetirada) {
+    public void setDataRetirada(LocalDateTime dataRetirada) {
         this.dataRetirada = dataRetirada;
     }
 
-    public LocalDate getDataPrevista() {
-        return dataPrevista;
+    public LocalDate getDataPrevistaDevolucao() {
+        return dataPrevistaDevolucao;
     }
 
-    public void setDataPrevista(LocalDate dataPrevista) {
-        this.dataPrevista = dataPrevista;
+    public void setDataPrevistaDevolucao(LocalDate dataPrevistaDevolucao) {
+        this.dataPrevistaDevolucao = dataPrevistaDevolucao;
     }
 
-    public LocalDate getDataDevolucao() {
+    public LocalDateTime getDataDevolucao() {
         return dataDevolucao;
     }
 
-    public void setDataDevolucao(LocalDate dataDevolucao) {
+    public void setDataDevolucao(LocalDateTime dataDevolucao) {
         this.dataDevolucao = dataDevolucao;
+    }
+
+    public Integer getQuantidadeJogos() {
+        return quantidadeJogos;
+    }
+
+    public void setQuantidadeJogos(Integer quantidadeJogos) {
+        this.quantidadeJogos = quantidadeJogos;
     }
 
     public BigDecimal getValorTotal() {
@@ -121,13 +113,5 @@ public class Aluguel {
 
     public void setValorTotal(BigDecimal valorTotal) {
         this.valorTotal = valorTotal;
-    }
-
-    public List<ItemAluguel> getItens() {
-        return itens;
-    }
-
-    public void setItens(List<ItemAluguel> itens) {
-        this.itens = itens;
     }
 }
