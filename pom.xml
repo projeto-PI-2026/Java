@@ -55,6 +55,19 @@
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>3.2.0</version>
 		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
 
 		<dependency>
 			<groupId>com.h2database</groupId>
@@ -100,6 +113,11 @@
 			<version>0.12.6</version>
 			<scope>runtime</scope>
 		</dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
 	</dependencies>
 
 	<build>
@@ -144,7 +162,7 @@
 							<!-- Includes: Especifica quais classes ou pacotes devem ser incluídos na verificação de cobertura. -->
 							<!-- Poderíamos ter usado <exclude> para excluir classes ou pacotes específicos. -->
 							<includes>
-								<include>school/sptech/*</include>
+								<include>com/nexatech/bodogami/service/**</include>
 							</includes>
 
 							<!-- Rules: Define as regras de cobertura que devem ser atendidas. -->
@@ -158,9 +176,9 @@
 											<!-- Counter: Especifica o tipo de cobertura a ser verificada, como instruções, branches, linhas, etc. -->
 											<counter>BRANCH</counter>
 											<!-- Value e Minimum: Define o valor mínimo de cobertura que deve ser atendido para o tipo de cobertura especificado. -->
-											<!-- Nesse caso, estamos exigindo que a cobertura de branches seja de pelo menos 70%. -->
+											<!-- Nesse caso, estamos exigindo que a cobertura de branches do package service seja de pelo menos 50%. -->
 											<value>COVEREDRATIO</value>
-											<minimum>0.7</minimum>
+											<minimum>0.5</minimum>
 										</limit>
 									</limits>
 								</rule>

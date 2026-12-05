@@ -2,52 +2,74 @@ package com.nexatech.bodogami.service.strategy.aluguel;
 
 import com.nexatech.bodogami.entity.Jogo;
 import com.nexatech.bodogami.exception.JogoInvalidoException;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 class CalculoAluguelStrategyTest {
 
-    private Jogo jogoComDiaria(double valor) {
+    private Jogo jogoComDiaria(Double valor) {
         Jogo jogo = new Jogo();
         jogo.setValorAluguelDiaria(valor);
         return jogo;
     }
 
-    @Test
-    void calculaPadraoPelaDiaria() {
-        CalculoAluguelDiariaStrategy estrategia = new CalculoAluguelDiariaStrategy();
+    @Nested
+    @DisplayName("Teste cálculo por diária")
+    class CalculoDiariaTest {
 
-        BigDecimal resultado = estrategia.calcular(jogoComDiaria(10.0), 3);
+        private final CalculoAluguelDiariaStrategy estrategia = new CalculoAluguelDiariaStrategy();
 
-        assertEquals(new BigDecimal("30.00"), resultado);
+        @Test
+        @DisplayName("Deve multiplicar o valor da diária pela quantidade de dias")
+        void deveMultiplicarDiariaPelosDias() {
+            BigDecimal resultado = estrategia.calcular(jogoComDiaria(10.0), 3);
+
+            Assertions.assertEquals(new BigDecimal("30.00"), resultado);
+        }
+
+        @Test
+        @DisplayName("Deve lançar exceção quando quantidade de dias for zero")
+        void deveLancarExcecaoQuandoDiasForZero() {
+            Assertions.assertThrows(
+                    JogoInvalidoException.class,
+                    () -> estrategia.calcular(jogoComDiaria(10.0), 0)
+            );
+        }
+
+        @Test
+        @DisplayName("Deve lançar exceção quando jogo não possuir valor de diária")
+        void deveLancarExcecaoQuandoDiariaNula() {
+            Assertions.assertThrows(
+                    JogoInvalidoException.class,
+                    () -> estrategia.calcular(jogoComDiaria(null), 3)
+            );
+        }
     }
 
-    @Test
-    void aplicaDescontoProgressivoDeTresDias() {
-        CalculoAluguelProgressivoStrategy estrategia = new CalculoAluguelProgressivoStrategy();
+    @Nested
+    @DisplayName("Teste cálculo progressivo")
+    class CalculoProgressivoTest {
 
-        BigDecimal resultado = estrategia.calcular(jogoComDiaria(10.0), 3);
+        private final CalculoAluguelProgressivoStrategy estrategia = new CalculoAluguelProgressivoStrategy();
 
-        assertEquals(new BigDecimal("27.00"), resultado);
-    }
+        @Test
+        @DisplayName("Deve aplicar 10% de desconto a partir de 3 dias")
+        void deveAplicarDezPorCentoAPartirDeTresDias() {
+            BigDecimal resultado = estrategia.calcular(jogoComDiaria(10.0), 3);
 
-    @Test
-    void aplicaDescontoProgressivoDeSeteDias() {
-        CalculoAluguelProgressivoStrategy estrategia = new CalculoAluguelProgressivoStrategy();
+            Assertions.assertEquals(new BigDecimal("27.00"), resultado);
+        }
 
-        BigDecimal resultado = estrategia.calcular(jogoComDiaria(10.0), 7);
+        @Test
+        @DisplayName("Deve aplicar 20% de desconto a partir de 7 dias")
+        void deveAplicarVintePorCentoAPartirDeSeteDias() {
+            BigDecimal resultado = estrategia.calcular(jogoComDiaria(10.0), 7);
 
-        assertEquals(new BigDecimal("56.00"), resultado);
-    }
-
-    @Test
-    void rejeitaDiasInvalidos() {
-        CalculoAluguelDiariaStrategy estrategia = new CalculoAluguelDiariaStrategy();
-
-        assertThrows(JogoInvalidoException.class, () -> estrategia.calcular(jogoComDiaria(10.0), 0));
+            Assertions.assertEquals(new BigDecimal("56.00"), resultado);
+        }
     }
 }

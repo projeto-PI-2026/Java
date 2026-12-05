@@ -72,6 +72,13 @@ public class SecurityConfig {
                         // console H2 para desenvolvimento
                         .requestMatchers("/h2-console/**").permitAll()
 
+                        // metricas para o Grafana Alloy (scrape interno)
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/actuator/health/**",
+                                "/actuator/prometheus"
+                        ).permitAll()
+
                         // documentação (Swagger / OpenAPI)
                         .requestMatchers(
                                 "/swagger-ui/**",
