@@ -1,10 +1,10 @@
 package com.nexatech.bodogami.service;
 
-import com.nexatech.bodogami.dto.Cliente.ClienteRequestDto;
-import com.nexatech.bodogami.dto.Cliente.ClienteResponseDto;
+import com.nexatech.bodogami.dto.Cliente.*;
 import com.nexatech.bodogami.entity.Cliente;
-import com.nexatech.bodogami.repository.ClienteRepository;
+import com.nexatech.bodogami.repository.*;
 import com.nexatech.bodogami.service.strategy.ClienteServiceStrategy;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -12,10 +12,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.nexatech.bodogami.config.GerenciadorTokenJwt;
 import com.nexatech.bodogami.dto.LoginRequestDto;
-
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.List;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class ClienteService implements ClienteServiceStrategy {
@@ -27,9 +30,20 @@ public class ClienteService implements ClienteServiceStrategy {
     private final BCryptPasswordEncoder passwordEncoder =
             new BCryptPasswordEncoder();
 
-    public ClienteService(GerenciadorTokenJwt gerenciadorTokenJwt, ClienteRepository clienteRepository) {
+    private final JogoRepository jogoRepository;
+
+    private final ItemAluguelRepository itemAluguelRepository;
+
+    private final GeneroRepository generoRepository;
+    private final TipoJogoRepository tipoJogoRepository;
+
+    public ClienteService(GerenciadorTokenJwt gerenciadorTokenJwt, ClienteRepository clienteRepository, JogoRepository jogoRepository, ItemAluguelRepository itemAluguelRepository, GeneroRepository generoRepository, TipoJogoRepository tipoJogoRepository) {
         this.gerenciadorTokenJwt = gerenciadorTokenJwt;
         this.clienteRepository = clienteRepository;
+        this.jogoRepository = jogoRepository;
+        this.itemAluguelRepository = itemAluguelRepository;
+        this.generoRepository = generoRepository;
+        this.tipoJogoRepository = tipoJogoRepository;
     }
 
     public ClienteResponseDto cadastrar(ClienteRequestDto dto) {
@@ -117,4 +131,54 @@ public class ClienteService implements ClienteServiceStrategy {
                 "CLIENTE"
         );
     }
+
+    @Override
+    public InicioClienteResponseDto buscarInicio() {
+
+        Long totalJogos = jogoRepository.count();
+
+        return new InicioClienteResponseDto(totalJogos);
+    }
+
+    @Override
+    public List<JogoPopularClienteResponseDto> buscarJogosPopulares() {
+        return itemAluguelRepository.buscarJogosPopulares(
+                (Pageable) PageRequest.of(0, 8)
+        );
+    }
+
+
+    @Override
+    public CategoriasClienteResponseDto buscarCategorias() {
+
+        List<CategoriaClienteResponseDto> generos = new java.util.ArrayList<>();
+
+        generoRepository.findAll().forEach(genero -> {
+            generos.add(new CategoriaClienteResponseDto(
+                    genero.getId(),
+                    genero.getNome(),
+                    genero.getDescricao()
+            ));
+        });
+
+        List<CategoriaClienteResponseDto> tiposJogo = new java.util.ArrayList<>();
+
+        tipoJogoRepository.findAll().forEach(tipo -> {
+            tiposJogo.add(new CategoriaClienteResponseDto(
+                    tipo.getId(),
+                    tipo.getNome_tipo(),
+                    tipo.getDescricao()
+            ));
+        });
+
+        return new CategoriasClienteResponseDto(generos, tiposJogo);
+    }
+
+    @Override
+    public List<JogoPopularClienteResponseDto> buscarRecomendacoes() {
+        return itemAluguelRepository.buscarJogosPopulares(
+                PageRequest.of(1, 8)
+        );
+    }
+
 }
